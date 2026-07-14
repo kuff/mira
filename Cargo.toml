@@ -1,0 +1,22 @@
+[package]
+name = "mira"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Deterministic renderer for synthetic aerial CV data: images with exact COCO + 3D ground truth, bit-reproducible from a scenario file and seed."
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+glam = "0.30"
+image = "0.25"
+gltf = "1"
+rayon = "1"
+anyhow = "1"
+
+[profile.release]
+opt-level = 3
+
+# Dev builds are too slow for pixel loops; keep deps optimized even in dev.
+[profile.dev.package."*"]
+opt-level = 2

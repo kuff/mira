@@ -1,0 +1,27 @@
+{
+  "name": "smoke",
+  "seed": 42,
+  "output": { "mode": "stills", "count": 4, "fps": 30, "width": 640, "height": 480 },
+  "assets": { "drone": { "source": "procedural", "procgen_seed": 7 } },
+  "sky": { "source": "procedural", "exposure_ev": { "fixed": 13.0 } },
+  "camera": {
+    "position_m": [0.0, 2.0, -3.0],
+    "pitch_up_deg": { "fixed": 3.0 },
+    "yaw_deg": { "fixed": 0.0 },
+    "vfov_deg": { "fixed": 40.0 }
+  },
+  "object": {
+    "class": "drone",
+    "is_target": true,
+    "range_m": { "fixed": 12.0 },
+    "azimuth_deg": { "fixed": 0.0 },
+    "elevation_deg": { "fixed": 2.0 },
+    "yaw_deg": { "fixed": 30.0 }
+  },
+  "sensor": {
+    "f_number": { "fixed": 8.0 },
+    "iso": { "fixed": 200 },
+    "shutter_s": { "fixed": 0.005 },
+    "noise": false
+  }
+}

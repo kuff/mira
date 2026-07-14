@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mira.dev/schema/extras.v0.json",
+  "title": "mira extras sidecar v0",
+  "description": "The full 3D ground-truth sidecar written per frame to extras/{frame:06}.json. Carries camera intrinsics K + extrinsics world_from_camera (the mira convention: left-handed, +Y up, +Z forward) and, per object, world position [m], range [m], and velocity [m/s] — so a consumer can close the detection→3D loop in closed form. Produced by src/writers/extras.rs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "frame", "sequence", "frame_index_in_sequence", "t_s", "camera", "objects"],
+  "properties": {
+    "schema_version": { "type": "string" },
+    "frame": { "type": "integer", "description": "Global frame number (monotonic over the run)." },
+    "sequence": { "type": "integer", "description": "Sequence / clip index." },
+    "frame_index_in_sequence": { "type": "integer" },
+    "video_id": { "type": ["integer", "null"], "description": "mp4 video id for clip frames; null for stills." },
+    "t_s": { "type": "number", "description": "Simulation time of the frame [s]." },
+    "camera": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["convention", "intrinsics", "world_from_camera"],
+      "properties": {
+        "convention": { "type": "string", "description": "World-convention tag stamped so a consumer never guesses the handedness." },
+        "intrinsics": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["fx", "fy", "cx", "cy", "width", "height"],
+          "properties": {
+            "fx": { "type": "number" },
+            "fy": { "type": "number" },
+            "cx": { "type": "number" },
+            "cy": { "type": "number" },
+            "width": { "type": "integer" },
+            "height": { "type": "integer" }
+          }
+        },
+        "world_from_camera": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["quaternion", "translation"],
+          "description": "Camera-space → world-space rigid pose. p_world = translation + rotation · p_camera.",
+          "properties": {
+            "quaternion": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4, "description": "[x, y, z, w]." },
+            "translation": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3, "description": "[x, y, z] metres." }
+          }
+        }
+      }
+    },
+    "objects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "class", "is_target", "world_pos_m", "range_m", "velocity_mps", "bbox_tight", "px_area", "occlusion_fraction"],
+        "properties": {
+          "id": { "type": "integer" },
+          "class": { "enum": ["drone", "bird", "person", "vehicle", "unknown"] },
+          "is_target": { "type": "boolean" },
+          "world_pos_m": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+          "range_m": { "type": "number" },
+          "velocity_mps": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3, "description": "Analytic world velocity; honest zero for a static object, never null." },
+          "bbox_tight": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4, "description": "Tight [x, y, w, h] from the delivered mask (degenerate [0,0,0,0] when the object projects to no visible pixels)." },
+          "px_area": { "type": "number", "description": "Foreground pixel count." },
+          "scr_measured": { "type": ["number", "null"], "description": "Measured signal-to-clutter ratio on delivered DN (null until measured)." },
+          "occlusion_fraction": { "type": "number", "description": "0.0 in this core (completed by a later milestone)." },
+          "micro_motion": {
+            "type": ["object", "null"],
+            "additionalProperties": false,
+            "description": "null in this core (completed by a later milestone).",
+            "required": ["kind", "rate_hz"],
+            "properties": {
+              "kind": { "type": "string" },
+              "rate_hz": { "type": "number" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

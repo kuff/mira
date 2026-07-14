@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mira.dev/schema/scenario.v0.json",
+  "title": "mira scenario v0",
+  "description": "Declarative, seeded scenario for the mira observation engine . Neutral field names, strict validation (unknown fields are an error), and every sampled parameter is one of {\"fixed\": x} | {\"uniform\": [a, b]} | {\"choice\": [...]} resolved from a seeded substream.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "seed", "output", "assets", "sky", "camera", "object"],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "description": "On-disk schema version. Defaults to the engine's current v0 line.",
+      "default": "0.4.0"
+    },
+    "name": {
+      "type": "string",
+      "description": "Human-readable scenario name; used as the default run id stem."
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Root RNG seed. All sampled parameters draw from named substreams forked off this seed (SplitMix64-tree), so the run is bit-reproducible."
+    },
+    "output": { "$ref": "#/$defs/output" },
+    "assets": { "$ref": "#/$defs/assets" },
+    "sky": { "$ref": "#/$defs/sky" },
+    "camera": { "$ref": "#/$defs/camera" },
+    "object": { "$ref": "#/$defs/object" },
+    "sensor": { "$ref": "#/$defs/sensor" }
+  },
+  "$defs": {
+    "samplerNumber": {
+      "description": "A number resolved from a seeded substream.",
+      "oneOf": [
+        { "type": "object", "additionalProperties": false, "required": ["fixed"], "properties": { "fixed": { "type": "number" } } },
+        { "type": "object", "additionalProperties": false, "required": ["uniform"], "properties": { "uniform": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 } } },
+        { "type": "object", "additionalProperties": false, "required": ["choice"], "properties": { "choice": { "type": "array", "items": { "type": "number" }, "minItems": 1 } } }
+      ]
+    },
+    "samplerString": {
+      "description": "A string resolved from a seeded substream (fixed or a choice list).",
+      "oneOf": [
+        { "type": "object", "additionalProperties": false, "required": ["fixed"], "properties": { "fixed": { "type": "string" } } },
+        { "type": "object", "additionalProperties": false, "required": ["choice"], "properties": { "choice": { "type": "array", "items": { "type": "string" }, "minItems": 1 } } }
+      ]
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "count", "width", "height"],
+      "properties": {
+        "mode": { "enum": ["stills", "clips"], "description": "Independent stills, or multi-frame clips." },
+        "count": { "type": "integer", "minimum": 1, "description": "Number of stills (mode=stills) or clips (mode=clips)." },
+        "clip_length": { "type": "integer", "minimum": 1, "default": 1, "description": "Frames per clip (mode=clips). Ignored for stills." },
+        "fps": { "type": "number", "exclusiveMinimum": 0, "default": 30.0, "description": "Frame rate; sets the fixed-timestep clock and per-frame timestamps." },
+        "width": { "type": "integer", "minimum": 1, "description": "Render width in pixels." },
+        "height": { "type": "integer", "minimum": 1, "description": "Render height in pixels." }
+      }
+    },
+    "assets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["drone"],
+      "properties": {
+        "drone": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["source"],
+          "properties": {
+            "source": { "enum": ["procedural", "gltf"], "description": "procedural = the built-in parametric quadcopter (zero external asset); gltf = a local model under --assets-root (never in the repo)." },
+            "model": { "type": "string", "description": "glTF model name under --assets-root (source=gltf)." },
+            "procgen_seed": { "type": "integer", "minimum": 0, "default": 0, "description": "Seed for the procedural quadcopter generator (source=procedural)." }
+          }
+        }
+      }
+    },
+    "sky": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source"],
+      "properties": {
+        "source": { "enum": ["procedural", "hdri"], "description": "procedural = the built-in gradient sky (zero external asset); hdri = an .hdr backend under --assets-root (radiometric:false, behind HDRI_TO_RADIANCE)." },
+        "hdri": { "$ref": "#/$defs/samplerString", "description": "HDRI slug selection (source=hdri)." },
+        "exposure_ev": { "$ref": "#/$defs/samplerNumber", "description": "Display exposure (EV). Default 13.0." }
+      }
+    },
+    "camera": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pitch_up_deg", "yaw_deg", "vfov_deg"],
+      "properties": {
+        "position_m": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3, "default": [0.0, 2.0, -3.0], "description": "Camera world position [x, y, z] in metres (the mira convention: left-handed, +Y up, +Z forward)." },
+        "pitch_up_deg": { "$ref": "#/$defs/samplerNumber", "description": "Elevation of the optical axis above horizontal." },
+        "yaw_deg": { "$ref": "#/$defs/samplerNumber", "description": "Azimuth of the optical axis about +Y." },
+        "vfov_deg": { "$ref": "#/$defs/samplerNumber", "description": "Vertical field of view in degrees." }
+      }
+    },
+    "object": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["range_m"],
+      "properties": {
+        "class": { "enum": ["drone", "bird", "person", "vehicle", "unknown"], "default": "drone", "description": "Semantic class (this core renders drones; the rest are P2/P3 seams)." },
+        "is_target": { "type": "boolean", "default": true, "description": "Whether this object is a detection target (distractors are first-class from P3)." },
+        "range_m": { "$ref": "#/$defs/samplerNumber", "description": "Distance from camera to the object [m]." },
+        "azimuth_deg": { "$ref": "#/$defs/samplerNumber", "description": "Horizontal offset of the object from the optical axis." },
+        "elevation_deg": { "$ref": "#/$defs/samplerNumber", "description": "Vertical offset of the object from the optical axis." },
+        "yaw_deg": { "$ref": "#/$defs/samplerNumber", "description": "Object body yaw." },
+        "pitch_deg": { "$ref": "#/$defs/samplerNumber", "description": "Object body pitch." },
+        "roll_deg": { "$ref": "#/$defs/samplerNumber", "description": "Object body roll." }
+      }
+    },
+    "sensor": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "SensorModel summary . recorded in the manifest; noise is OFF by default and the DisplayRgb product is the default deliverable. Full CPU-side SensorModel application lands at the SensorModel::apply seam (CM4 / the extended sensor-model milestone).",
+      "properties": {
+        "psf": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": {
+            "kind": { "enum": ["gaussian", "airy"], "description": "Point-spread function family." },
+            "sigma_px": { "$ref": "#/$defs/samplerNumber", "description": "Gaussian PSF sigma in pixels (kind=gaussian)." },
+            "defocus_waves": { "$ref": "#/$defs/samplerNumber", "description": "Defocus in waves (kind=airy; the Airy core derives from f_number)." }
+          }
+        },
+        "f_number": { "$ref": "#/$defs/samplerNumber", "description": "Aperture f-number (owned by the optics; the focal-plane photon conversion reads it here)." },
+        "iso": { "$ref": "#/$defs/samplerNumber", "description": "ISO gain." },
+        "shutter_s": { "$ref": "#/$defs/samplerNumber", "description": "Shutter/exposure time [s]." },
+        "noise": { "type": "boolean", "default": false, "description": "Enable focal-plane noise (OFF by default in this core)." }
+      }
+    }
+  }
+}

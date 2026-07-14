@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mira.dev/schema/inspect.v0.json",
+  "title": "mira inspect report v0",
+  "description": "Machine-readable scene report emitted by `mira inspect` . For a run directory it is read from the manifest + delivered GT (no re-render); for a scenario spec the per-target pixel sizes are an analytic estimate. This shape is the API that P2's diff/contact-sheet verbs build on.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "source", "path", "band_set", "class_mix", "is_target_mix", "targets"],
+  "properties": {
+    "schema_version": { "type": "string" },
+    "source": { "enum": ["run_dir", "scenario"], "description": "Whether the report was read from a delivered run or estimated from a scenario spec." },
+    "path": { "type": "string", "description": "The inspected run directory or scenario file." },
+    "frame_count": { "type": "integer", "description": "Number of delivered frames (run_dir) or planned frames (scenario)." },
+    "band_set": { "type": "array", "items": { "type": "string" }, "description": "Radiometric bands (RGB+NIR at launch; NIR zero-filled in this core)." },
+    "radiometric": { "type": "boolean", "description": "Radiometric-validity flag (false for every run from this core)." },
+    "sensor": { "type": ["object", "null"], "description": "Sensor summary (f-number / iso / shutter / psf / noise), or null if unknown." },
+    "seed_tree": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Root seed + the named substreams the run forks.",
+      "properties": {
+        "root_seed": { "type": "integer" },
+        "substreams": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "class_mix": { "type": "object", "description": "class name → count.", "additionalProperties": { "type": "integer" } },
+    "is_target_mix": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "target": { "type": "integer" },
+        "distractor": { "type": "integer" }
+      }
+    },
+    "targets": {
+      "type": "array",
+      "description": "Per-object rows: pixel size + range + measured SCR.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "class", "is_target", "range_m", "px_size"],
+        "properties": {
+          "frame": { "type": "integer" },
+          "id": { "type": "integer" },
+          "class": { "type": "string" },
+          "is_target": { "type": "boolean" },
+          "px_size": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "[width, height] in pixels (bbox extent, or an analytic estimate for a scenario spec)." },
+          "px_area": { "type": ["number", "null"] },
+          "range_m": { "type": "number" },
+          "scr_measured": { "type": ["number", "null"] },
+          "estimated": { "type": "boolean", "description": "True when px_size is an analytic estimate (source=scenario), not a measured mask extent." }
+        }
+      }
+    }
+  }
+}

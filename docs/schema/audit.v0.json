@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mira.dev/schema/audit.v0.json",
+  "title": "mira audit report v0",
+  "description": "Label-integrity self-check emitted by `mira audit` . Recomputes integrity from the delivered bytes: the run manifest's tamper-detecting content hash, box↔mask tightness re-derived from every delivered RLE mask, and a replay-hardware flag comparing the manifest's (GPU, driver) identity to the current host. `ok` is false — and the process exits nonzero — on any hash mismatch or tightness failure.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "run_dir", "ok", "checks"],
+  "properties": {
+    "schema_version": { "type": "string" },
+    "run_dir": { "type": "string" },
+    "ok": { "type": "boolean", "description": "True iff every failing-grade check passed (manifest hash + bbox tightness)." },
+    "checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["manifest_hash", "bbox_tightness", "replay_hardware"],
+      "properties": {
+        "manifest_hash": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status"],
+          "properties": {
+            "status": { "enum": ["ok", "mismatch", "absent", "legacy"], "description": "ok = recomputed hash matches; mismatch = tampering; absent = no hash stored; legacy = non-kernel manifest, not verifiable." },
+            "detail": { "type": "string" }
+          }
+        },
+        "bbox_tightness": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "checked"],
+          "properties": {
+            "status": { "enum": ["ok", "fail"] },
+            "checked": { "type": "integer", "description": "Number of annotations re-derived from their delivered mask." },
+            "mismatches": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["annotation_id", "stored_bbox", "derived_bbox"],
+                "properties": {
+                  "annotation_id": { "type": "integer" },
+                  "image_id": { "type": ["integer", "null"] },
+                  "stored_bbox": { "type": "array", "items": { "type": "number" } },
+                  "derived_bbox": { "type": "array", "items": { "type": "number" } }
+                }
+              }
+            }
+          }
+        },
+        "replay_hardware": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["same_hardware"],
+          "description": "Informational (not failing): explains non-identical replays across hardware.",
+          "properties": {
+            "same_hardware": { "type": "boolean" },
+            "manifest_gpu": { "type": "string" },
+            "current_gpu": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}

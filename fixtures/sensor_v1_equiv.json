@@ -1,0 +1,25 @@
+{
+  "optics": {
+    "f_number": 2.8,
+    "psf": { "gaussian": { "sigma_px": 0.0 } },
+    "transmission": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+  },
+  "fpa": {
+    "electrons": {
+      "qe": [0.55, 0.62, 0.5, 0.3, 0.0, 0.0, 0.0, 0.0],
+      "pitch_um": 3.45,
+      "full_well_e": 10000.0,
+      "read_noise_e": 2.0,
+      "dark_e_per_s": 5.0,
+      "fpn": { "offset_sigma_e": 0.0, "gain_sigma_frac": 0.0 },
+      "exposure_s": 0.005,
+      "adc_bits": 12,
+      "enable_noise": false
+    }
+  },
+  "isp": {
+    "gains": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+    "output": "display_rgb"
+  },
+  "augment": []
+}
